@@ -1,6 +1,7 @@
 package com.roomsync.common.exception;
 
 import com.roomsync.auth.exception.EmailAlreadyRegisteredException;
+import com.roomsync.auth.exception.InvalidCredentialsException;
 import org.hibernate.exception.ConstraintViolationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -55,6 +56,16 @@ public class ApiExceptionHandler {
                 HttpStatus.CONFLICT,
                 "EMAIL_ALREADY_REGISTERED",
                 "An account with this email already exists.",
+                Map.of()
+        );
+    }
+
+    @ExceptionHandler(InvalidCredentialsException.class)
+    public ResponseEntity<ApiError> handleInvalidCredentials() {
+        return buildError(
+                HttpStatus.UNAUTHORIZED,
+                "INVALID_CREDENTIALS",
+                "Invalid email or password.",
                 Map.of()
         );
     }
