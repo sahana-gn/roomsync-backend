@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
 
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -36,6 +37,7 @@ class LoginApiTest {
         String email = createTestAccount();
 
         mockMvc.perform(post(LOGIN_URL)
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(loginBody(email, TEST_PASSWORD)))
                 .andExpect(status().isOk())
@@ -51,6 +53,7 @@ class LoginApiTest {
         String email = createTestAccount();
 
         mockMvc.perform(post(LOGIN_URL)
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(loginBody(
                                 email,
@@ -68,6 +71,7 @@ class LoginApiTest {
         String email = "unknown-" + UUID.randomUUID() + "@example.test";
 
         mockMvc.perform(post(LOGIN_URL)
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(loginBody(email, TEST_PASSWORD)))
                 .andExpect(status().isUnauthorized())
@@ -80,6 +84,7 @@ class LoginApiTest {
     @Test
     void rejectsInvalidInput() throws Exception {
         mockMvc.perform(post(LOGIN_URL)
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(loginBody("not-an-email", "")))
                 .andExpect(status().isBadRequest())
