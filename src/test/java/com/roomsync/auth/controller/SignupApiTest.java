@@ -16,6 +16,7 @@ import java.util.Locale;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -50,6 +51,7 @@ class SignupApiTest {
         String normalizedEmail = email.toLowerCase(Locale.ROOT);
 
         mockMvc.perform(post(SIGNUP_URL)
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(signupBody(email)))
                 .andExpect(status().isCreated())
@@ -82,11 +84,13 @@ class SignupApiTest {
         String email = "duplicate-" + UUID.randomUUID() + "@example.test";
 
         mockMvc.perform(post(SIGNUP_URL)
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(signupBody(email)))
                 .andExpect(status().isCreated());
 
         mockMvc.perform(post(SIGNUP_URL)
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(signupBody(email.toUpperCase(Locale.ROOT))))
                 .andExpect(status().isConflict())
@@ -97,6 +101,7 @@ class SignupApiTest {
     @Test
     void rejectsInvalidEmailAndShortPassword() throws Exception {
         mockMvc.perform(post(SIGNUP_URL)
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
