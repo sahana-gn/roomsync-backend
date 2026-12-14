@@ -1,6 +1,7 @@
 package com.roomsync.auth.config;
 
 import com.roomsync.common.exception.ApiError;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -9,6 +10,7 @@ import org.springframework.http.MediaType;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.session.ChangeSessionIdAuthenticationStrategy;
 import org.springframework.security.web.authentication.session.CompositeSessionAuthenticationStrategy;
@@ -16,7 +18,10 @@ import org.springframework.security.web.authentication.session.SessionAuthentica
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CsrfAuthenticationStrategy;
+import org.springframework.security.web.csrf.CsrfException;
+import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository;
+import org.springframework.util.StringUtils;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.io.IOException;
@@ -93,12 +98,11 @@ public class SecurityConfig {
                                 )
                         )
                         .accessDeniedHandler((request, response, exception) ->
-                                writeError(
+                                writeAccessDenied(
+                                        request,
                                         response,
                                         jsonMapper,
-                                        403,
-                                        "ACCESS_DENIED",
-                                        "Access denied or CSRF token missing or invalid."
+                                        exception
                                 )
                         )
                 )
@@ -113,6 +117,41 @@ public class SecurityConfig {
                 );
 
         return http.build();
+    }
+
+    private static void writeAccessDenied(
+            HttpServletRequest request,
+            HttpServletResponse response,
+            JsonMapper jsonMapper,
+            AccessDeniedException exception
+    ) throws IOException {
+        if (exception instanceof CsrfException) {
+            if (!request.isRequestedSessionIdValid()) {
+                writeError(response, jsonMapper, 403, "CSRF_SESSION_REQUIRED",
+                        "Fetch /api/v1/auth/csrf first and keep its session cookie "
+                                + "when sending this request.");
+                return;
+            }
+
+            CsrfToken csrfToken = (CsrfToken) request.getAttribute(CsrfToken.class.getName());
+            boolean tokenSupplied = csrfToken != null
+                    && (StringUtils.hasText(request.getHeader(csrfToken.getHeaderName()))
+                    || StringUtils.hasText(request.getParameter(csrfToken.getParameterName())));
+
+            if (!tokenSupplied) {
+                writeError(response, jsonMapper, 403, "CSRF_TOKEN_REQUIRED",
+                        "Send the token returned by /api/v1/auth/csrf "
+                                + "in the X-CSRF-TOKEN request header.");
+            } else {
+                writeError(response, jsonMapper, 403, "CSRF_TOKEN_INVALID",
+                        "The CSRF token is stale or does not match this session. "
+                                + "Fetch a fresh token using the same session cookie and retry.");
+            }
+            return;
+        }
+
+        writeError(response, jsonMapper, 403, "ACCESS_DENIED",
+                "You do not have permission to access this resource.");
     }
 
     private static void writeError(

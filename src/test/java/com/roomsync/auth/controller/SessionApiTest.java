@@ -50,7 +50,7 @@ class SessionApiTest {
                                 }
                                 """))
                 .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.code").value("ACCESS_DENIED"));
+                .andExpect(jsonPath("$.code").value("CSRF_SESSION_REQUIRED"));
     }
 
     @Test
