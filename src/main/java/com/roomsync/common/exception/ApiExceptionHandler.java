@@ -2,6 +2,8 @@ package com.roomsync.common.exception;
 
 import com.roomsync.auth.exception.EmailAlreadyRegisteredException;
 import com.roomsync.auth.exception.InvalidCredentialsException;
+import com.roomsync.location.exception.InvalidAreaException;
+import com.roomsync.profile.exception.ProfileNotFoundException;
 import org.hibernate.exception.ConstraintViolationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -67,6 +69,29 @@ public class ApiExceptionHandler {
                 "INVALID_CREDENTIALS",
                 "Invalid email or password.",
                 Map.of()
+        );
+    }
+
+    @ExceptionHandler(ProfileNotFoundException.class)
+    public ResponseEntity<ApiError> handleProfileNotFound() {
+        return buildError(
+                HttpStatus.NOT_FOUND,
+                "PROFILE_NOT_FOUND",
+                "Your profile has not been created yet.",
+                Map.of()
+        );
+    }
+
+    @ExceptionHandler(InvalidAreaException.class)
+    public ResponseEntity<ApiError> handleInvalidArea() {
+        return buildError(
+                HttpStatus.BAD_REQUEST,
+                "INVALID_AREA",
+                "The selected work area does not exist.",
+                Map.of(
+                        "workAreaId",
+                        List.of("Select an existing work area.")
+                )
         );
     }
 

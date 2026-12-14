@@ -1,0 +1,282 @@
+{
+  "info": {
+    "name": "RoomSync - Session and Profile",
+    "description": "Run requests in order. Keep the cookie jar enabled; set email/password locally before login. The profile PUT creates or replaces the current account's basic profile.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "email",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "password",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "displayName",
+      "value": "RoomSync Test",
+      "type": "string"
+    },
+    {
+      "key": "searchIntent",
+      "value": "NEED_ROOM",
+      "type": "string"
+    },
+    {
+      "key": "csrfToken",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1 - Get CSRF before login",
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/auth/csrf",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "auth",
+            "csrf"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('CSRF response is successful', () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "  const csrf = pm.response.json();",
+              "  pm.collectionVariables.set('csrfToken', csrf.token);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "2 - Login",
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-CSRF-TOKEN",
+            "value": "{{csrfToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/auth/login",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "auth",
+            "login"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.collectionVariables.get('csrfToken')) {",
+              "  throw new Error('Send the Get CSRF request immediately before this request.');",
+              "}",
+              "const email = pm.collectionVariables.get('email');",
+              "const password = pm.collectionVariables.get('password');",
+              "if (!email || !password) { throw new Error('Set local email and password collection variables first.'); }",
+              "pm.request.body.update(JSON.stringify({ email, password }));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Login succeeds', () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) { pm.collectionVariables.unset('csrfToken'); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "3 - Get fresh CSRF after login",
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/auth/csrf",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "auth",
+            "csrf"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('CSRF response is successful', () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "  const csrf = pm.response.json();",
+              "  pm.collectionVariables.set('csrfToken', csrf.token);",
+              "}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "4 - Save my basic profile",
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-CSRF-TOKEN",
+            "value": "{{csrfToken}}"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/profile/me",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "profile",
+            "me"
+          ]
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"displayName\": \"{{displayName}}\",\n  \"searchIntent\": \"{{searchIntent}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.collectionVariables.get('csrfToken')) {",
+              "  throw new Error('Send the Get CSRF request immediately before this request.');",
+              "}",
+              "pm.request.body.update(JSON.stringify({ displayName: pm.collectionVariables.get('displayName'), searchIntent: pm.collectionVariables.get('searchIntent') }));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Profile is saved', () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) { pm.collectionVariables.set('savedProfileUserId', pm.response.json().userId); }"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "5 - Read my saved profile",
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/profile/me",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "profile",
+            "me"
+          ]
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Profile is readable', () => pm.response.to.have.status(200));",
+              "if (pm.response.code === 200) {",
+              "  pm.test('The saved profile belongs to the same owner', () => pm.expect(pm.response.json().userId).to.eql(pm.collectionVariables.get('savedProfileUserId')));",
+              "}"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
